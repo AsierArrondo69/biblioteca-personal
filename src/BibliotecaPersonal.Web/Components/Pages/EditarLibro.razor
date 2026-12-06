@@ -1,0 +1,72 @@
+@page "/libros/agregar"
+@page "/libros/editar/{Id:guid}"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using BibliotecaPersonal.Application
+@using BibliotecaPersonal.Domain
+@using BibliotecaPersonal.Infrastructure
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IBookLibraryService BookService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IWebHostEnvironment Environment
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>@(IsEditing ? "Editar libro" : "Agregar libro")</PageTitle>
+<MudText Typo="Typo.h4" Class="mb-4">@(IsEditing ? "Editar libro" : "Agregar libro")</MudText>
+<MudPaper Class="pa-6" Style="max-width: 760px">
+    <MudGrid>
+        <MudItem xs="12" md="7"><MudTextField T="string" @bind-Value="Book.Title" Label="Título" Required="true" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="5"><MudTextField T="string" @bind-Value="Book.Author" Label="Autor" Required="true" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudTextField T="string" @bind-Value="Book.Isbn" Label="ISBN" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudTextField T="string" @bind-Value="Book.Publisher" Label="Editorial" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudTextField T="string" @bind-Value="Book.Language" Label="Idioma" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudNumericField T="int?" @bind-Value="Book.PageCount" Label="Número de páginas" Min="0" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudDatePicker Label="Fecha de publicación" @bind-Date="PublicationDate" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudTextField T="string" @bind-Value="Book.CoverUrl" Label="URL de portada" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12"><MudTextField T="string" @bind-Value="Book.Description" Label="Descripción o notas" Lines="3" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="12" md="6"><MudSelect T="MediaStatus" @bind-Value="Book.Status" Label="Estado" Variant="Variant.Outlined"><MudSelectItem Value="@MediaStatus.Planned">Pendiente</MudSelectItem><MudSelectItem Value="@MediaStatus.InProgress">Leyendo</MudSelectItem><MudSelectItem Value="@MediaStatus.Completed">Leído</MudSelectItem><MudSelectItem Value="@MediaStatus.Abandoned">Abandonado</MudSelectItem></MudSelect></MudItem>
+        <MudItem xs="12" md="6"><MudSelect T="MediaOwnership" @bind-Value="Book.Ownership" Label="Propiedad" Variant="Variant.Outlined"><MudSelectItem Value="@MediaOwnership.Owned">En propiedad</MudSelectItem><MudSelectItem Value="@MediaOwnership.Wishlist">Lista de deseos</MudSelectItem><MudSelectItem Value="@MediaOwnership.Borrowed">Prestado</MudSelectItem></MudSelect></MudItem>
+        <MudItem xs="12" Class="d-flex justify-end gap-2"><MudButton Href="/libros" Variant="Variant.Text">Cancelar</MudButton><MudButton OnClick="SaveAsync" Variant="Variant.Filled" Color="Color.Primary">@(IsEditing ? "Guardar cambios" : "Guardar libro")</MudButton></MudItem>
+    </MudGrid>
+</MudPaper>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private Book Book = new();
+    private DateTime? PublicationDate;
+    private Guid userId;
+    private bool IsEditing => Id.HasValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (principal.Identity?.IsAuthenticated == true && Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id)) userId = id;
+        else if (Environment.IsDevelopment()) userId = DevelopmentDataSeeder.DemoUserId;
+        else { Navigation.NavigateTo("/login"); return; }
+        if (Id is { } bookId)
+        {
+            Book? existing = await BookService.GetByIdAsync(bookId, userId);
+            if (existing is null) { Snackbar.Add("No se encontró el libro.", Severity.Warning); Navigation.NavigateTo("/libros"); return; }
+            Book = existing;
+            PublicationDate = existing.PublicationDate?.UtcDateTime;
+        }
+        Book.UserId = userId;
+    }
+
+    private async Task SaveAsync()
+    {
+        Book.Title = Book.Title.Trim();
+        Book.Author = Book.Author.Trim();
+        if (Book.Title.Length == 0 || Book.Author.Length == 0) { Snackbar.Add("El título y el autor son obligatorios.", Severity.Warning); return; }
+        Book.PublicationDate = PublicationDate is null ? null : new DateTimeOffset(DateTime.SpecifyKind(PublicationDate.Value.Date, DateTimeKind.Utc));
+        try
+        {
+            if (IsEditing && !await BookService.UpdateAsync(Book)) { Snackbar.Add("El libro ya no existe.", Severity.Warning); Navigation.NavigateTo("/libros"); return; }
+            if (!IsEditing) await BookService.AddAsync(Book);
+            Snackbar.Add(IsEditing ? "Cambios guardados." : "Libro agregado.", Severity.Success);
+            Navigation.NavigateTo("/libros");
+        }
+        catch (InvalidOperationException exception) { Snackbar.Add(exception.Message, Severity.Warning); }
+    }
+}

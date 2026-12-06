@@ -1,0 +1,116 @@
+@page "/biblioteca"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using BibliotecaPersonal.Application
+@using BibliotecaPersonal.Domain
+@using BibliotecaPersonal.Infrastructure
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IGameLibraryService LibraryService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IWebHostEnvironment Environment
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Biblioteca</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Mi biblioteca</MudText>
+<MudPaper Class="pa-4 mb-4" Elevation="1">
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" @bind-Value="SearchText" Placeholder="Buscar por título o desarrollador" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Immediate="true" />
+        </MudItem>
+        <MudItem xs="12" md="4" Class="d-flex justify-end">
+            <MudButton Href="/agregar" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Agregar juego</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (Games.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Todavía no hay juegos en tu biblioteca. Agrega uno para empezar.</MudAlert>
+}
+else
+{
+    <MudTable Items="Games" Filter="FilterGame" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>Título</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh>Propiedad</MudTh>
+            <MudTh>Desarrollador</MudTh>
+            <MudTh>Acciones</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Título">@context.Title</MudTd>
+            <MudTd DataLabel="Estado"><MudChip T="string" Color="@StatusColor(context.Status)" Size="Size.Small">@StatusLabel(context.Status)</MudChip></MudTd>
+            <MudTd DataLabel="Propiedad">@(context.Ownership == GameOwnership.Owned ? "Propiedad" : "Lista de deseos")</MudTd>
+            <MudTd DataLabel="Desarrollador">@context.Developer</MudTd>
+            <MudTd DataLabel="Acciones">
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowForward" Color="Color.Primary" Href="@($"/juego/{context.Id}")" title="Ver ficha" />
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Default" Href="@($"/juego/editar/{context.Id}")" title="Editar" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteAsync(context))" title="Eliminar" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-4">No hay juegos que coincidan con la búsqueda.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    private readonly List<Game> Games = [];
+    private Guid userId;
+    private string SearchText = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (principal.Identity?.IsAuthenticated == true && Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid authenticatedUserId))
+            userId = authenticatedUserId;
+        else if (Environment.IsDevelopment())
+            userId = DevelopmentDataSeeder.DemoUserId;
+        else
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await LoadGamesAsync();
+    }
+
+    private async Task LoadGamesAsync()
+    {
+        Games.Clear();
+        Games.AddRange(await LibraryService.GetLibraryAsync(userId));
+    }
+
+    private bool FilterGame(Game game) =>
+        string.IsNullOrWhiteSpace(SearchText) ||
+        game.Title.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
+        (game.Developer?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private async Task DeleteAsync(Game game)
+    {
+        if (await LibraryService.DeleteAsync(game.Id, userId))
+        {
+            Games.Remove(game);
+            Snackbar.Add($"{game.Title} se eliminó de la biblioteca.", Severity.Success);
+        }
+    }
+
+    private static string StatusLabel(GameStatus status) => status switch
+    {
+        GameStatus.Playing => "Jugando",
+        GameStatus.Completed => "Completado",
+        GameStatus.Abandoned => "Abandonado",
+        GameStatus.OneHundredPercent => "100%",
+        _ => "Pendiente"
+    };
+
+    private static Color StatusColor(GameStatus status) => status switch
+    {
+        GameStatus.Playing => Color.Warning,
+        GameStatus.Completed or GameStatus.OneHundredPercent => Color.Success,
+        GameStatus.Abandoned => Color.Error,
+        _ => Color.Default
+    };
+}

@@ -1,0 +1,15 @@
+@page "/login"
+
+<PageTitle>Iniciar sesión</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex align-center justify-center" Style="min-height:70vh">
+    <MudPaper Elevation="3" Class="pa-8 text-center" Width="420px">
+        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Color="Color.Primary" Class="mb-3" />
+        <MudText Typo="Typo.h4" Class="mb-2">Biblioteca de Juegos</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mb-6">Inicia sesión sin contraseña con tu cuenta preferida.</MudText>
+        <MudStack Spacing="3">
+            <MudButton Href="/auth/login/microsoft" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Custom.Brands.Microsoft">Continuar con Microsoft</MudButton>
+            <MudButton Href="/auth/login/google" Variant="Variant.Outlined" Color="Color.Default" FullWidth="true" StartIcon="@Icons.Custom.Brands.Google">Continuar con Google</MudButton>
+        </MudStack>
+    </MudPaper>
+</MudContainer>

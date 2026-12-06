@@ -1,0 +1,70 @@
+@page "/libros"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using BibliotecaPersonal.Application
+@using BibliotecaPersonal.Domain
+@using BibliotecaPersonal.Infrastructure
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IBookLibraryService BookService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IWebHostEnvironment Environment
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Libros</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+    <MudText Typo="Typo.h4">Libros</MudText>
+    <MudButton Href="/libros/agregar" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Agregar libro</MudButton>
+</MudStack>
+<MudTextField T="string" @bind-Value="Search" Placeholder="Buscar por título, autor o ISBN" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Immediate="true" Class="mb-4" />
+
+@if (Books.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Aún no tienes libros guardados. Añade tu primer libro.</MudAlert>
+}
+else
+{
+    <MudTable Items="Books" Filter="Matches" Hover="true" Dense="true">
+        <HeaderContent><MudTh>Título</MudTh><MudTh>Autor</MudTh><MudTh>ISBN</MudTh><MudTh>Estado</MudTh><MudTh>Propiedad</MudTh><MudTh>Acciones</MudTh></HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Título">@context.Title</MudTd>
+            <MudTd DataLabel="Autor">@context.Author</MudTd>
+            <MudTd DataLabel="ISBN">@context.Isbn</MudTd>
+            <MudTd DataLabel="Estado">@StatusLabel(context.Status)</MudTd>
+            <MudTd DataLabel="Propiedad">@OwnershipLabel(context.Ownership)</MudTd>
+            <MudTd DataLabel="Acciones">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Href="@($"/libros/editar/{context.Id}")" title="Editar" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteAsync(context))" title="Eliminar" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText Class="pa-4">No hay libros que coincidan con la búsqueda.</MudText></NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    private List<Book> Books = [];
+    private Guid userId;
+    private string Search = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        if (principal.Identity?.IsAuthenticated == true && Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id)) userId = id;
+        else if (Environment.IsDevelopment()) userId = DevelopmentDataSeeder.DemoUserId;
+        else { Navigation.NavigateTo("/login"); return; }
+        Books = (await BookService.GetLibraryAsync(userId)).ToList();
+    }
+
+    private bool Matches(Book book) => string.IsNullOrWhiteSpace(Search) || book.Title.Contains(Search, StringComparison.OrdinalIgnoreCase) || book.Author.Contains(Search, StringComparison.OrdinalIgnoreCase) || (book.Isbn?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false);
+    private async Task DeleteAsync(Book book)
+    {
+        if (await BookService.DeleteAsync(book.Id, userId))
+        {
+            Books.Remove(book);
+            Snackbar.Add($"{book.Title} se eliminó de la biblioteca.", Severity.Success);
+        }
+    }
+    private static string StatusLabel(MediaStatus status) => status switch { MediaStatus.InProgress => "Leyendo", MediaStatus.Completed => "Leído", MediaStatus.Abandoned => "Abandonado", _ => "Pendiente" };
+    private static string OwnershipLabel(MediaOwnership ownership) => ownership switch { MediaOwnership.Wishlist => "Lista de deseos", MediaOwnership.Borrowed => "Prestado", _ => "En propiedad" };
+}

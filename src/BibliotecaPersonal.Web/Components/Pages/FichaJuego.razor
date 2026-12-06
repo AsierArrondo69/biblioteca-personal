@@ -1,0 +1,73 @@
+@page "/juego/{Id:guid}"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using BibliotecaPersonal.Application
+@using BibliotecaPersonal.Domain
+@using BibliotecaPersonal.Infrastructure
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IGameLibraryService LibraryService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IWebHostEnvironment Environment
+@inject NavigationManager Navigation
+
+<PageTitle>@(Game?.Title ?? "Ficha del juego")</PageTitle>
+
+@if (Game is null)
+{
+    <MudAlert Severity="Severity.Info">No se encontró el juego solicitado.</MudAlert>
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            @if (!string.IsNullOrWhiteSpace(Game.CoverUrl ?? Game.ManualCoverUrl))
+            {
+                <MudImage Src="@(Game.ManualCoverUrl ?? Game.CoverUrl)" Alt="@($"Portada de {Game.Title}")" ObjectFit="ObjectFit.Cover" Width="320" />
+            }
+            else
+            {
+                <MudPaper Class="pa-8 d-flex align-center justify-center" Elevation="1" Style="min-height:320px">
+                    <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Color="Color.Secondary" />
+                </MudPaper>
+            }
+        </MudItem>
+        <MudItem xs="12" md="8">
+            <MudText Typo="Typo.h4">@Game.Title</MudText>
+            @if (!string.IsNullOrWhiteSpace(Game.Developer))
+            {
+                <MudText Typo="Typo.subtitle1" Color="Color.Secondary" Class="mb-4">@Game.Developer</MudText>
+            }
+            <MudChip T="string" Color="Color.Primary">@Game.Status</MudChip>
+            <MudText Class="mt-4">@(string.IsNullOrWhiteSpace(Game.Description) ? "Sin descripción." : Game.Description)</MudText>
+            @if (Game.ReleaseDate is not null)
+            {
+                <MudText Class="mt-2">Lanzamiento: @Game.ReleaseDate.Value.ToString("d")</MudText>
+            }
+            <MudButton Class="mt-4" Href="@($"/juego/editar/{Game.Id}")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit">Editar</MudButton>
+            <MudButton Class="mt-4 ml-2" Href="/biblioteca" Variant="Variant.Text">Volver a la biblioteca</MudButton>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private Game? Game;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ClaimsPrincipal principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        Guid userId;
+        if (principal.Identity?.IsAuthenticated == true && Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid authenticatedUserId))
+            userId = authenticatedUserId;
+        else if (Environment.IsDevelopment())
+            userId = DevelopmentDataSeeder.DemoUserId;
+        else
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        Game = await LibraryService.GetByIdAsync(Id, userId);
+    }
+}

@@ -1,0 +1,34 @@
+﻿@page "/"
+
+<PageTitle>Biblioteca Personal</PageTitle>
+
+<MudText Typo="Typo.h3" Class="mb-2">Todo lo que disfrutas, en un solo lugar</MudText>
+<MudText Typo="Typo.body1" Color="Color.Secondary" Class="mb-6">Organiza tus videojuegos, discos de música y libros.</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-6" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Color="Color.Primary" Size="Size.Large" />
+            <MudText Typo="Typo.h5" Class="mt-3">Videojuegos</MudText>
+            <MudText Color="Color.Secondary" Class="mb-4">Gestiona tu colección, progreso, sagas y plataformas.</MudText>
+            <MudButton Href="/biblioteca" Variant="Variant.Filled" Color="Color.Primary">Ver videojuegos</MudButton>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-6" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Album" Color="Color.Secondary" Size="Size.Large" />
+            <MudText Typo="Typo.h5" Class="mt-3">Música</MudText>
+            <MudText Color="Color.Secondary" Class="mb-4">Cataloga álbumes por artista, formato, sello y estado.</MudText>
+            <MudButton Href="/musica" Variant="Variant.Filled" Color="Color.Secondary">Ver discos</MudButton>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-6" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.MenuBook" Color="Color.Tertiary" Size="Size.Large" />
+            <MudText Typo="Typo.h5" Class="mt-3">Libros</MudText>
+            <MudText Color="Color.Secondary" Class="mb-4">Guarda libros con ISBN, autor, editorial e idioma.</MudText>
+            <MudButton Href="/libros" Variant="Variant.Filled" Color="Color.Tertiary">Ver libros</MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+

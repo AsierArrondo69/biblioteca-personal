@@ -1,0 +1,11 @@
+@page "/configuracion"
+
+<PageTitle>Configuración</PageTitle>
+<MudText Typo="Typo.h4" Class="mb-4">Configuración</MudText>
+<MudPaper Class="pa-6">
+    <MudText Typo="Typo.h6">Integraciones</MudText>
+    <MudTextField T="string" Label="IGDB Client ID" Variant="Variant.Outlined" Class="mt-4" />
+    <MudTextField T="string" Label="RAWG API Key" Variant="Variant.Outlined" InputType="InputType.Password" Class="mt-3" />
+    <MudDivider Class="my-5" />
+    <MudSwitch T="bool" Label="Mostrar recomendaciones" Color="Color.Primary" Value="true" />
+</MudPaper>
