@@ -3,6 +3,8 @@ using BibliotecaPersonal.Domain;
 using BibliotecaPersonal.Infrastructure;
 using BibliotecaPersonal.Web.Components;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
@@ -82,13 +84,26 @@ app.UseAuthorization();
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapDefaultEndpoints();
-app.MapGet("/auth/login/{provider}", (string provider, HttpContext context) =>
+app.MapGet("/auth/login/{provider}", (string provider) =>
 {
-    if (provider is not ("microsoft" or "google"))
-        return Results.BadRequest("Proveedor no disponible.");
+    string? scheme = provider.ToLowerInvariant() switch
+    {
+        "microsoft" => MicrosoftAccountDefaults.AuthenticationScheme,
+        "google" => GoogleDefaults.AuthenticationScheme,
+        _ => null
+    };
 
-    AuthenticationProperties properties = new () { RedirectUri = "/" };
-    return Results.Challenge(properties, [provider]);
+    if (scheme is null)
+    {
+        return Results.BadRequest("Proveedor no disponible.");
+    }
+
+    AuthenticationProperties properties = new()
+    {
+        RedirectUri = "/"
+    };
+
+    return Results.Challenge(properties, [scheme]);
 });
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
