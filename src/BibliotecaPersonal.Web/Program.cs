@@ -87,7 +87,7 @@ app.MapGet("/auth/login/{provider}", (string provider, HttpContext context) =>
     if (provider is not ("microsoft" or "google"))
         return Results.BadRequest("Proveedor no disponible.");
 
-    AuthenticationProperties properties = new AuthenticationProperties { RedirectUri = "/" };
+    AuthenticationProperties properties = new () { RedirectUri = "/" };
     return Results.Challenge(properties, [provider]);
 });
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

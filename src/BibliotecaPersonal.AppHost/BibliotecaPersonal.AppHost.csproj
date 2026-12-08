@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\BibliotecaJuegos.Web\BibliotecaPersonal.Web.csproj" />
+    <ProjectReference Include="..\BibliotecaPersonal.Web\BibliotecaPersonal.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
