@@ -426,3 +426,4 @@ FodyWeavers.xsd
 #*.lscache
 *.db-shm
 *.db-wal
+/src/BibliotecaPersonal.Web/BibliotecaPersonal.db
