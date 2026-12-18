@@ -18,9 +18,17 @@ builder.Host.UseSerilog((context, logger) => logger
     .Enrich.FromLogContext()
     .WriteTo.Console());
 
+string connectionString = builder.Configuration.GetConnectionString("library")
+    ?? throw new InvalidOperationException("Connection string 'library' is not configured.");
+
 builder.Services.AddDbContext<LibraryDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("library") ??
-        "Data Source=BibliotecaPersonal.db"));
+    options.UseSqlServer(connectionString, sqlServerOptions =>
+    {
+        if (!builder.Environment.IsDevelopment())
+        {
+            sqlServerOptions.EnableRetryOnFailure();
+        }
+    }));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 {

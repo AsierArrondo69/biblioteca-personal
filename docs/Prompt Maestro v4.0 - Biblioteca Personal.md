@@ -1,4 +1,4 @@
-# PROMPT MAESTRO v4.0 - BIBLIOTECA PERSONAL
+# PROMPT MAESTRO v4.1 - BIBLIOTECA PERSONAL
 
 ## 1. Visión del producto
 Biblioteca Personal es una aplicación para organizar colecciones privadas de videojuegos, discos de música y libros. Cada persona puede catalogar sus ejemplares, registrar su estado de uso, buscar su colección y consultar sus datos desde una interfaz común con campos específicos por tipo.
@@ -30,7 +30,7 @@ No incluye en el MVP:
 - Blazor Web App y MudBlazor.
 - .NET Aspire.
 - Entity Framework Core con migraciones.
-- SQLite para desarrollo local y Azure SQL Database como destino de producción.
+- SQL Server LocalDB para desarrollo local en Windows y Azure SQL Database para producción.
 - ASP.NET Core Identity con Microsoft y Google.
 - OpenTelemetry, Serilog, Application Insights y Azure Monitor.
 - Azure Blob Storage para imágenes cuando se habilite la carga de archivos.
@@ -45,7 +45,7 @@ Solución `BibliotecaPersonal.slnx` con proyectos:
 - BibliotecaPersonal.Infrastructure
 - BibliotecaPersonal.Web
 
-Monolito modular: Web -> Application -> Domain; Infrastructure implementa los contratos de Application. Mantener Aspire, observabilidad y autenticación existentes. No usar `EnsureCreated`; todos los cambios de esquema deben entregarse como migraciones EF Core.
+Monolito modular: Web -> Application -> Domain; Infrastructure implementa los contratos de Application. Mantener Aspire, observabilidad y autenticación existentes. No usar `EnsureCreated`; todos los cambios de esquema deben entregarse como migraciones EF Core. Las migraciones se generan para SQL Server y son válidas tanto para LocalDB como para Azure SQL.
 
 ## 5. Modelo de datos
 `ApplicationUser` es propietario de los registros. Los medios se guardan en tablas separadas para mantener sus atributos y restricciones propios, con `UserId` obligatorio y borrado en cascada al eliminar al usuario.
@@ -53,6 +53,7 @@ Monolito modular: Web -> Application -> Domain; Infrastructure implementa los co
 Campos comunes de álbumes y libros:
 - Id, Title, ExternalId, CoverUrl, Description, Status, Ownership, UserId.
 - Índice único por usuario y proveedor para `ExternalId` cuando no sea nulo.
+- Los índices únicos sobre columnas opcionales (`ISBN`, `ExternalId`) deben ser filtrados con `IS NOT NULL`, por el comportamiento de los `NULL` en SQL Server.
 
 `Game` mantiene su modelo y relaciones actuales (sagas, géneros, plataformas y recomendaciones).
 
@@ -92,14 +93,14 @@ Las integraciones externas son opcionales: el alta manual debe funcionar sin cla
 ## 9. Observabilidad y operación
 - Preservar Aspire Dashboard, OpenTelemetry, Serilog, Health Checks y Application Insights.
 - Registrar fallos de búsquedas, persistencia, autenticación e integraciones; no registrar secretos ni datos sensibles.
-- En desarrollo, aplicar migraciones mediante `Database.MigrateAsync` y semillar datos demostrativos idempotentes.
+- En desarrollo con SQL Server LocalDB, aplicar migraciones mediante `Database.MigrateAsync` y semillar datos demostrativos idempotentes.
 - Mantener PWA y CI/CD: Restore, Build, Test, Publish, Deploy.
 
 ## 10. Pruebas
 - Unitarias de reglas de duplicados y normalización de ISBN.
 - Pruebas de servicios para alta, consulta, actualización y borrado de juegos, álbumes y libros.
 - Verificar aislamiento por usuario y restricciones de índices.
-- Pruebas de integración de migraciones y persistencia SQLite.
+- Pruebas de integración de migraciones y persistencia SQL Server LocalDB; omitirlas con un motivo claro si LocalDB no está disponible.
 
 ## 11. Historias de usuario
 - Como usuario quiero catalogar videojuegos, discos y libros en un mismo sitio.
@@ -122,4 +123,8 @@ Antes de generar código:
 4. Conserva los flujos existentes de videojuegos y autenticación.
 5. Aísla todos los datos por usuario y valida duplicados en la base de datos.
 6. Preserva Aspire, OpenTelemetry, Serilog y Health Checks.
-7. Prioriza el MVP y evita integrar servicios externos sin necesidad ni credenciales configuradas.
+7. En desarrollo se usa SQL Server LocalDB; los índices únicos de columnas anulables deben ser filtrados.
+8. Prioriza el MVP y evita integrar servicios externos sin necesidad ni credenciales configuradas.
+
+## Historial de cambios
+- v4.1: sustituye SQLite por SQL Server LocalDB en desarrollo y añade índices filtrados para columnas opcionales.

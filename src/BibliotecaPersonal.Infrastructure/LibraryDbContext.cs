@@ -26,7 +26,7 @@ public sealed class LibraryDbContext : IdentityDbContext<ApplicationUser, Identi
         builder.Entity<Game>()
             .HasIndex(game => new { game.UserId, game.ExternalId })
             .IsUnique()
-            .HasFilter("\"ExternalId\" IS NOT NULL")
+            .HasFilter("[ExternalId] IS NOT NULL")
             .HasDatabaseName("IX_Games_UserId_ExternalId");
         builder.Entity<FranchiseGame>().HasKey(item => new { item.FranchiseId, item.GameId });
         builder.Entity<GameGenre>().HasKey(item => new { item.GameId, item.GenreId });
@@ -39,7 +39,7 @@ public sealed class LibraryDbContext : IdentityDbContext<ApplicationUser, Identi
         builder.Entity<Book>()
             .HasIndex(book => new { book.UserId, book.Isbn })
             .IsUnique()
-            .HasFilter("\"Isbn\" IS NOT NULL")
+            .HasFilter("[Isbn] IS NOT NULL")
             .HasDatabaseName("IX_Books_UserId_Isbn");
 
         builder.Entity<Game>().HasOne(game => game.User).WithMany().HasForeignKey(game => game.UserId).OnDelete(DeleteBehavior.Cascade);
@@ -51,7 +51,7 @@ public sealed class LibraryDbContext : IdentityDbContext<ApplicationUser, Identi
     {
         entity.HasIndex("UserId", "ExternalId")
             .IsUnique()
-            .HasFilter("\"ExternalId\" IS NOT NULL")
+            .HasFilter("[ExternalId] IS NOT NULL")
             .HasDatabaseName($"IX_{tableName}_UserId_ExternalId");
     }
 }
