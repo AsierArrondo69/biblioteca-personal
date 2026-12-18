@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "BibliotecaPersonal.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.2"
   }
 }
