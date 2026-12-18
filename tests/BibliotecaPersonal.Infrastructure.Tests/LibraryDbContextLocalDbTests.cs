@@ -75,7 +75,7 @@ public sealed class LibraryDbContextLocalDbTests
 
         database.Context.Books.Add(new Book { Title = "Second Book", Author = "Author", Isbn = "9781234567890", UserId = userId });
 
-        await Assert.ThrowsExceptionAsync<DbUpdateException>(async () => await database.Context.SaveChangesAsync());
+        await Assert.ThrowsExactlyAsync<DbUpdateException>(async () => await database.Context.SaveChangesAsync());
     }
 
     private sealed class LocalDbDatabase : IAsyncDisposable
