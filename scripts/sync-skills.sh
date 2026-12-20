@@ -60,7 +60,7 @@ check_any() {
 check_any configure-auth
 check_any author-component
 check_any optimizing-ef-core-queries
-check_any code-testing code-testing-agent
+check_any test-authoring code-testing code-testing-agent
 
 echo "Skills instaladas:"
 ls "$SKILLS_DIR"
