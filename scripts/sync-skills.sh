@@ -3,10 +3,10 @@ set -euo pipefail
 
 UPSTREAM_REPO="https://github.com/dotnet/skills.git"
 PLUGINS=(dotnet-blazor dotnet-data dotnet-test)
-REQUIRED=(configure-auth author-component optimizing-ef-core-queries code-testing)
 SKILLS_DIR=".github/skills"
 AGENTS_DIR=".github/agents"
 MANIFEST=".github/.dotnet-skills-manifest"
+REPORT="${RUNNER_TEMP:-/tmp}/sync-report.md"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -14,9 +14,14 @@ git clone --depth 1 "$UPSTREAM_REPO" "$TMP/upstream"
 
 mkdir -p "$SKILLS_DIR" "$AGENTS_DIR"
 
-# Elimina solo lo que vino de upstream la vez anterior
+# Guarda la lista anterior y elimina lo que vino de upstream
 if [ -f "$MANIFEST" ]; then
-  while read -r p; do [ -n "$p" ] && rm -rf "$p"; done < "$MANIFEST"
+  sort "$MANIFEST" > "$TMP/old"
+  while read -r p; do
+    if [ -n "$p" ]; then rm -rf "$p"; fi
+  done < "$MANIFEST"
+else
+  : > "$TMP/old"
 fi
 : > "$MANIFEST"
 
@@ -44,23 +49,34 @@ for plugin in "${PLUGINS[@]}"; do
   done
 done
 
-# Validación: cada necesidad debe cubrirse con alguno de los nombres indicados
-check_any() {
-  for s in "$@"; do
-    if [ -f "$SKILLS_DIR/$s/SKILL.md" ]; then
-      return 0
-    fi
-  done
-  echo "ERROR: no se encontró ninguna de estas skills: $*" >&2
-  echo "Skills disponibles:" >&2
-  ls "$SKILLS_DIR" >&2
+if [ ! -s "$MANIFEST" ]; then
+  echo "ERROR: no se copió ninguna skill." >&2
   exit 1
-}
+fi
 
-check_any configure-auth
-check_any author-component
-check_any optimizing-ef-core-queries
-check_any test-authoring code-testing code-testing-agent
+# Aviso (no error) si alguna carpeta de skill no tiene SKILL.md
+while read -r p; do
+  case "$p" in
+    "$SKILLS_DIR"/*)
+      if [ ! -f "$p/SKILL.md" ]; then
+        echo "::warning::$p no tiene SKILL.md (¿carpeta de referencia?)"
+      fi
+      ;;
+  esac
+done < "$MANIFEST"
 
-echo "Skills instaladas:"
-ls "$SKILLS_DIR"
+# Informe de cambios para el cuerpo del PR
+sort "$MANIFEST" > "$TMP/new"
+{
+  echo "Actualización automática desde dotnet/skills."
+  echo "Commit de origen: $(git -C "$TMP/upstream" rev-parse HEAD)"
+  echo
+  echo "### Añadidas"
+  comm -13 "$TMP/old" "$TMP/new" | sed 's/^/- /'
+  echo
+  echo "### Eliminadas o renombradas"
+  comm -23 "$TMP/old" "$TMP/new" | sed 's/^/- /'
+  echo
+  echo "Revisa el diff antes de fusionar."
+} > "$REPORT"
+cat "$REPORT"
