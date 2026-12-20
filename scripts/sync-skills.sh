@@ -44,13 +44,23 @@ for plugin in "${PLUGINS[@]}"; do
   done
 done
 
-# Validación: las skills que necesitas deben existir con su SKILL.md
-for s in "${REQUIRED[@]}"; do
-  if [ ! -f "$SKILLS_DIR/$s/SKILL.md" ]; then
-    echo "ERROR: falta $SKILLS_DIR/$s/SKILL.md" >&2
-    exit 1
-  fi
-done
+# Validación: cada necesidad debe cubrirse con alguno de los nombres indicados
+check_any() {
+  for s in "$@"; do
+    if [ -f "$SKILLS_DIR/$s/SKILL.md" ]; then
+      return 0
+    fi
+  done
+  echo "ERROR: no se encontró ninguna de estas skills: $*" >&2
+  echo "Skills disponibles:" >&2
+  ls "$SKILLS_DIR" >&2
+  exit 1
+}
 
-git -C "$TMP/upstream" rev-parse HEAD > .github/.dotnet-skills-upstream-commit
-echo "Skills sincronizadas."
+check_any configure-auth
+check_any author-component
+check_any optimizing-ef-core-queries
+check_any code-testing code-testing-agent
+
+echo "Skills instaladas:"
+ls "$SKILLS_DIR"
